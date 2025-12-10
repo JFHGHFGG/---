@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="he">
+<head>
+  <meta charset="UTF-8">
+  <title>ניהול משתמשים</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>
+    body { background: #0f0f10; color: white; font-family: "Segoe UI", sans-serif; padding: 20px; direction: rtl; }
+    .panel { max-width:900px; margin:0 auto; }
+    .user-row { display:flex; gap:8px; align-items:center; justify-content:space-between; padding:10px; background: rgba(255,255,255,0.03); margin-bottom:8px; border-radius:8px; }
+    .user-actions button { margin-left:6px; }
+    .form-inline { display:flex; gap:8px; align-items:center; margin-bottom:12px; flex-wrap:wrap; }
+    input, select { padding:8px; border-radius:6px; border:none; background:#111; color:var(--gold); }
+    .muted { color:#bfa66a; }
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <h2>ניהול משתמשים</h2>
+
+    <div class="form-inline">
+      <input id="newUsername" type="text" placeholder="שם משתמש" required>
+      <input id="newPassword" type="password" placeholder="סיסמה" required>
+      <select id="newRole">
+        <option value="user">משתמש</option>
+        <option value="admin">מנהל</option>
+      </select>
+      <button id="addUserBtn" class="small">➕ הוסף משתמש</button>
+    </div>
+
+    <h3>משתמשים קיימים:</h3>
+    <div id="usersList">
+      {% for username, user in users.items() %}
+        <div class="user-row" data-username="{{ username }}">
+          <div>
+            <strong>{{ username }}</strong>
+            <div class="muted">תפקיד: <span class="role">{{ user.role }}</span></div>
+          </div>
+          <div class="user-actions">
+            {% if username != 'admin' %}
+              <button class="changeRole small">שינוי תפקיד</button>
+              <button class="changePwd small">שינוי סיסמה</button>
+              <button class="deleteBtn small danger">❌ מחק</button>
+            {% else %}
+              <span class="muted">אדמין ראשי</span>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+    <a href="{{ url_for('index') }}" style="color:#d4af37;">⬅ חזרה למערכת</a>
+    <p id="message" class="muted"></p>
+  </div>
+
+  <script>
+    const addBtn = document.getElementById('addUserBtn');
+    const newUsername = document.getElementById('newUsername');
+    const newPassword = document.getElementById('newPassword');
+    const newRole = document.getElementById('newRole');
+    const usersList = document.getElementById('usersList');
+    const message = document.getElementById('message');
+
+    addBtn.addEventListener('click', async () => {
+      const username = newUsername.value.trim();
+      const password = newPassword.value;
+      const role = newRole.value;
+      if (!username || !password) { message.textContent = "נא למלא שם וסיסמה"; return; }
+      const fd = new FormData();
+      fd.append('username', username);
+      fd.append('password', password);
+      fd.append('role', role);
+      const res = await fetch('/admin/add_user', { method: 'POST', body: fd });
+      const j = await res.json();
+      if (j.success) {
+        message.textContent = "✅ משתמש נוסף";
+        location.reload();
+      } else {
+        message.textContent = "⚠️ " + (j.message || 'שגיאה');
+      }
+    });
+
+    usersList.addEventListener('click', async (e) => {
+      const row = e.target.closest('.user-row');
+      if (!row) return;
+      const username = row.dataset.username;
+
+      if (e.target.classList.contains('deleteBtn')) {
+        if (!confirm(`למחוק את ${username}?`)) return;
+        const fd = new FormData(); fd.append('username', username);
+        const res = await fetch('/admin/delete_user', { method: 'POST', body: fd });
+        const j = await res.json();
+        if (j.success) {
+          row.remove();
+          message.textContent = "🗑️ נמחק בהצלחה";
+        } else message.textContent = "⚠️ " + (j.message || 'שגיאה');
+      }
+
+      if (e.target.classList.contains('changePwd')) {
+        const npw = prompt(`הכנס סיסמה חדשה עבור ${username}:`);
+        if (!npw) return;
+        const fd = new FormData(); fd.append('username', username); fd.append('password', npw);
+        const res = await fetch('/admin/change_password', { method: 'POST', body: fd });
+        const j = await res.json();
+        if (j.success) message.textContent = "🔐 סיסמה עודכנה";
+        else message.textContent = "⚠️ " + (j.message || 'שגיאה');
+      }
+
+      if (e.target.classList.contains('changeRole')) {
+        const role = prompt(`הכנס תפקיד חדש עבור ${username} (admin/user):`, "user");
+        if (!role) return;
+        const fd = new FormData(); fd.append('username', username); fd.append('role', role);
+        const res = await fetch('/admin/change_role', { method: 'POST', body: fd });
+        const j = await res.json();
+        if (j.success) {
+          row.querySelector('.role').textContent = role;
+          message.textContent = "✅ תפקיד עודכן";
+        } else message.textContent = "⚠️ " + (j.message || 'שגיאה');
+      }
+    });
+  </script>
+</body>
+</html>

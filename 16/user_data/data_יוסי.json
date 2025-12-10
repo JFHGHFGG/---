@@ -1,0 +1,37 @@
+[
+  {
+    "id": 1,
+    "name": "קונטקטור 1",
+    "state": false,
+    "schedule": null,
+    "manual_override": false
+  },
+  {
+    "id": 2,
+    "name": "קונטקטור 2",
+    "state": false,
+    "schedule": null,
+    "manual_override": false
+  },
+  {
+    "id": 3,
+    "name": "קונטקטור 3",
+    "state": false,
+    "schedule": null,
+    "manual_override": false
+  },
+  {
+    "id": 4,
+    "name": "קונטקטור 4",
+    "state": false,
+    "schedule": null,
+    "manual_override": false
+  },
+  {
+    "id": 5,
+    "name": "קונטקטור 5",
+    "state": false,
+    "schedule": null,
+    "manual_override": false
+  }
+]

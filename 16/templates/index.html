@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="he">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>בקר חכם</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>
+    .hidden { display: none !important; }
+    .tabs { display:flex; justify-content:center; gap:8px; margin-bottom:10px; }
+    .tab { background: var(--gold, #d4af37); border:none; color:#000; padding:6px 14px; border-radius:8px; cursor:pointer; transition:0.2s; }
+    .tab.active { background:#222; color:#fff; }
+    .topbar .actions-extra { display:flex; gap:8px; align-items:center; }
+    .add-device-btn { background:var(--gold); border:none; color:#000; padding:8px 12px; border-radius:10px; cursor:pointer; font-weight:700; }
+  </style>
+</head>
+
+<body>
+  <div class="topbar">
+    <div class="brand">
+      <div class="logo">בקר</div>
+      <div class="title" id="appTitle">בקר חכם - ניהול קונטקטורים</div>
+    </div>
+    <div class="right-actions">
+      <div class="clock" id="liveClock">--:--:--</div>
+      <div class="actions-extra">
+<button id="addDeviceBtn" class="add-device-btn" title="מתקדם"
+        style="background:none; border:none; padding:0; cursor:pointer;">
+  <svg width="22" height="22" viewBox="0 0 24 24"
+       fill="none" stroke="#d4af37" stroke-width="2"
+       stroke-linecap="round" stroke-linejoin="round">
+    <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+    <path d="M3.27 6.96 12 12l8.73-5.04"/>
+    <path d="M12 22V12"/>
+  </svg>
+</button>
+<a href="{{ url_for('logout') }}" class="settings-btn" title="יציאה">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <path d="M12 17a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/>
+    <path d="M6 10V7a6 6 0 0 1 12 0v3"/>
+    <rect x="4" y="10" width="16" height="12" rx="2"/>
+  </svg>
+</a>
+      </div>
+    </div>
+  </div>
+
+  <main>
+    <div class="grid" id="deviceContainer"></div>
+  </main>
+
+  <!-- schedule modal (fixed / smart / advanced / monthly) -->
+  <div id="modal" class="modal hidden" aria-hidden="true">
+    <div class="modal-inner">
+      <h3 id="modalTitle">הגדרת שעון</h3>
+      <div class="tabs">
+        <button class="tab active" data-tab="fixed">רגיל</button>
+        <button class="tab" data-tab="smart">חכם</button>
+        <button class="tab" data-tab="advanced">מתקדם</button>
+        <button class="tab" data-tab="monthly">חודשי</button>
+      </div>
+
+      <!-- fixed -->
+      <div id="fixedTab">
+        <div class="field"><label>התחלה</label><input id="fixedStart" type="time"></div>
+        <div class="field"><label>סיום</label><input id="fixedEnd" type="time"></div>
+        <div class="field"><label>ימים</label>
+          <div class="days-row">
+            <label><input class="daycb" type="checkbox" value="0">א</label>
+            <label><input class="daycb" type="checkbox" value="1">ב</label>
+            <label><input class="daycb" type="checkbox" value="2">ג</label>
+            <label><input class="daycb" type="checkbox" value="3">ד</label>
+            <label><input class="daycb" type="checkbox" value="4">ה</label>
+            <label><input class="daycb" type="checkbox" value="5">ו</label>
+            <label><input class="daycb" type="checkbox" value="6">ש</label>
+          </div>
+        </div>
+      </div>
+
+      <!-- smart -->
+      <div id="smartTab" class="hidden">
+        <div class="field"><label>עיר</label><input list="citiesList" id="citySearch" placeholder="בחר עיר"></div>
+        <datalist id="citiesList"></datalist>
+
+        <div class="field"><label>הדלקה על</label>
+          <select id="eventOn">
+            <option value="sunset">שקיעה</option>
+            <option value="sunrise">זריחה</option>
+            <option value="dawn">Dawn</option>
+            <option value="dusk">Dusk</option>
+          </select>
+        </div>
+
+        <div class="field"><label>הפרש דקות מהאירוע</label>
+          <input id="onOffset" type="number" placeholder="לדוגמה: 15">
+        </div>
+
+        <div class="field"><label>כיבוי על</label>
+          <select id="eventOff">
+            <option value="sunrise">זריחה</option>
+            <option value="sunset">שקיעה</option>
+            <option value="noon">צהריים</option>
+          </select>
+        </div>
+
+        <div class="field"><label>הפרש דקות מהאירוע</label>
+          <input id="offOffset" type="number" placeholder="לדוגמה: 10">
+        </div>
+
+        <div class="field">
+          <label>ימים</label>
+          <div class="days-row">
+            <label><input class="daycb_smart" type="checkbox" value="0">א</label>
+            <label><input class="daycb_smart" type="checkbox" value="1">ב</label>
+            <label><input class="daycb_smart" type="checkbox" value="2">ג</label>
+            <label><input class="daycb_smart" type="checkbox" value="3">ד</label>
+            <label><input class="daycb_smart" type="checkbox" value="4">ה</label>
+            <label><input class="daycb_smart" type="checkbox" value="5">ו</label>
+            <label><input class="daycb_smart" type="checkbox" value="6">ש</label>
+          </div>
+        </div>
+      </div>
+
+      <!-- advanced -->
+      <div id="advancedTab" class="hidden">
+        <div class="field">
+          <label>חיישן</label>
+          <select id="advSensor">
+            <option value="temp">טמפרטורה (°C)</option>
+            <option value="humidity">לחות (%)</option>
+            <option value="light">אור (lux)</option>
+            <option value="custom">מותאם אישית</option>
+          </select>
+        </div>
+        <div class="field"><label>הדלקה אם ≤</label><input id="advOnBelow" type="number" placeholder="לדוגמה 25"></div>
+        <div class="field"><label>כיבוי אם ≥</label><input id="advOffAbove" type="number" placeholder="לדוגמה 30"></div>
+        <div class="field">
+          <label>ימים</label>
+          <div class="days-row">
+            <label><input class="daycb_adv" type="checkbox" value="0">א</label>
+            <label><input class="daycb_adv" type="checkbox" value="1">ב</label>
+            <label><input class="daycb_adv" type="checkbox" value="2">ג</label>
+            <label><input class="daycb_adv" type="checkbox" value="3">ד</label>
+            <label><input class="daycb_adv" type="checkbox" value="4">ה</label>
+            <label><input class="daycb_adv" type="checkbox" value="5">ו</label>
+            <label><input class="daycb_adv" type="checkbox" value="6">ש</label>
+          </div>
+        </div>
+      </div>
+
+      <!-- monthly -->
+      <div id="monthlyTab" class="hidden">
+        <div class="field"><label>הפעל מ- (יום בחודש)</label><input id="startDay" type="number" min="1" max="31" placeholder="לדוגמה 1"></div>
+        <div class="field"><label>עד - (יום בחודש)</label><input id="endDay" type="number" min="1" max="31" placeholder="לדוגמה 5"></div>
+        <div class="field"><label>או בחר ימים ספציפיים</label><input id="specificDays" type="text" placeholder="לדוגמה: 1,15,30"></div>
+        <div class="field"><label>חודשים (אופציונלי)</label><input id="monthsList" type="text" placeholder="לדוגמה: 6,7,8"></div>
+        <div class="field"><label>הפעל בשעה</label><input id="monthlyStartTime" type="time"></div>
+        <div class="field"><label>כבה בשעה</label><input id="monthlyEndTime" type="time"></div>
+        <div class="field">
+          <label>ימים בשבוע (אופציונלי)</label>
+          <div class="days-row">
+            <label><input class="daycb_month" type="checkbox" value="0">א</label>
+            <label><input class="daycb_month" type="checkbox" value="1">ב</label>
+            <label><input class="daycb_month" type="checkbox" value="2">ג</label>
+            <label><input class="daycb_month" type="checkbox" value="3">ד</label>
+            <label><input class="daycb_month" type="checkbox" value="4">ה</label>
+            <label><input class="daycb_month" type="checkbox" value="5">ו</label>
+            <label><input class="daycb_month" type="checkbox" value="6">ש</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button id="clearSched" class="small ghost">נקה</button>
+        <button id="saveSched" class="small">שמור</button>
+        <button id="closeModal" class="small ghost">ביטול</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- rename modal -->
+  <div id="renameModal" class="modal hidden" aria-hidden="true">
+    <div class="modal-inner" style="width:320px;">
+      <h3>שינוי שם</h3>
+      <input id="renameInput" type="text" placeholder="הכנס שם חדש" style="width:100%;margin:8px 0;padding:8px;">
+      <div style="text-align:left;">
+        <button id="renameCancel" class="small ghost">ביטול</button>
+        <button id="renameSave" class="small">שמור</button>
+      </div>
+    </div>
+  </div>
+
+<!-- חלונית חדשה -->
+<div id="newPopup" class="modal hidden">
+  <div class="modal-inner" style="width:350px;">
+    <h3>חלונית חדשה</h3>
+
+<button id="openUsersPanel" class="small" style="width:100%; margin-top:12px;">
+      ניהול משתמשים
+    </button>
+
+<button id="systemManagerBtn" class="small" style="width:100%; margin-top:12px;">
+  ניהול מערכות
+</button>
+
+<!-- חלונית לניהול מערכות -->
+<div id="systemsPopup" class="modal hidden">
+  <div class="modal-inner" style="width:350px;">
+    <h3>ניהול מערכות</h3>
+
+    <div id="systemsList" style="margin-top:12px;">
+      <!-- הרשימה תופיע כאן -->
+    </div>
+
+    <div style="text-align:left; margin-top:15px;">
+      <button id="closeSystemsPopup" class="small ghost">סגור</button>
+    </div>
+  </div>
+</div>
+
+    <p style="margin-top:10px;"></p>
+    <div style="text-align:left; margin-top:15px;">
+      <button id="closeNewPopup" class="small ghost">סגור</button>
+    </div>
+  </div>
+</div>
+
+<div id="bigWindow" class="modal hidden">
+    <div class="modal-inner big-modal">
+        <div id="bigWindowContent">
+            <h2 id="bigWindowTitle">פרטי מערכת</h2>
+
+<button id="backToSystems" class="small" style="margin-bottom:15px;">⬅ חזרה</button>
+
+<button id="addContactDummy" class="small" 
+        style="width:100%; margin-bottom:15px; background:#4CAF50; color:white;">
+  ➕ הוסף קונטקטור
+</button>
+
+            <div id="bigSystemDetails" style="margin-top:15px;"></div>
+
+              </div>
+    </div>
+</div>
+
+  <div style="text-align:left; margin-top:20px;">
+    <button id="closeBigWindow" class="small ghost"></button>
+  </div>
+</div>
+
+<!-- מודל הוספת קונטקטור למערכת -->
+<div id="addContactModal" class="modal hidden">
+  <div class="modal-inner" style="width:350px;">
+    <h3>הוספת קונטקטור</h3>
+
+    <div class="field">
+      <label>שם קונטקטור:</label>
+      <input id="newContactName" type="text" placeholder="למשל: חדר שינה">
+    </div>
+
+    <div class="field">
+      <label>GPIO פין:</label>
+      <input id="newContactPin" type="number" placeholder="למשל: 17">
+    </div>
+
+    <div style="text-align:left; margin-top:20px;">
+      <button id="saveNewContact" class="small">שמור</button>
+      <button id="cancelNewContact" class="small ghost">בטל</button>
+    </div>
+  </div>
+</div>
+
+  <!-- settings drawer -->
+  <div id="settingsDrawer" class="drawer">
+    <div class="drawer-inner">
+      <div class="drawer-header">
+        <h3>הגדרות</h3>
+        <button id="closeDrawer" class="small ghost">סגור</button>
+      </div>
+      <div class="drawer-content">
+        <div class="field"><label>שפה</label>
+          <select id="drawerLang">
+            <option value="he">עברית</option>
+            <option value="en">English</option>
+          </select>
+        </div>
+        <div class="field"><label>Polling (שניות)</label>
+          <input id="drawerPoll" type="number" min="1" max="10" step="1">
+        </div>
+        <div class="field"><label>צבע ראשי</label><input id="drawerPrimaryColor" type="color"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const tabs = document.querySelectorAll(".tab");
+      const fixedTab = document.getElementById("fixedTab");
+      const smartTab = document.getElementById("smartTab");
+      const advancedTab = document.getElementById("advancedTab");
+      const monthlyTab = document.getElementById("monthlyTab");
+
+      function showTab(tab) {
+        fixedTab.classList.add("hidden");
+        smartTab.classList.add("hidden");
+        advancedTab.classList.add("hidden");
+        monthlyTab.classList.add("hidden");
+        if (tab === "fixed") fixedTab.classList.remove("hidden");
+        else if (tab === "smart") smartTab.classList.remove("hidden");
+        else if (tab === "advanced") advancedTab.classList.remove("hidden");
+        else if (tab === "monthly") monthlyTab.classList.remove("hidden");
+      }
+
+      tabs.forEach(btn => {
+        btn.addEventListener("click", () => {
+          tabs.forEach(t => t.classList.remove("active"));
+          btn.classList.add("active");
+          showTab(btn.dataset.tab);
+        });
+      });
+    });
+  </script>
+</body>
+</html>

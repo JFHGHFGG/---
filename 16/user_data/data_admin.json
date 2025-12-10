@@ -1,0 +1,35 @@
+[
+  {
+    "id": 1,
+    "name": "קונטקטור 1",
+    "state": false,
+    "schedule": null,
+    "manual_override": true
+  },
+  {
+    "id": 2,
+    "name": "קונטקטור 2",
+    "state": false,
+    "schedule": null,
+    "manual_override": true
+  },
+  {
+    "id": 3,
+    "name": "קונטקטור 3",
+    "state": false,
+    "schedule": null,
+    "manual_override": true
+  },
+  {
+    "id": 4,
+    "name": "קונטקטור 4",
+    "state": false,
+    "schedule": {
+      "mode": "fixed",
+      "start": "00:20",
+      "end": "00:30",
+      "days": []
+    },
+    "manual_override": true
+  }
+]
